@@ -1759,7 +1759,6 @@ class ReplyTests(FdbCase):
             'contact information for removal, please submit via the following form',
             'We have taken action per your request. If there are any additional questions, please visit our Privacy Center',
             'We have marked this request as completed.',
-            'We have taken action on your request.',
             'This request has been marked as processed.',
         ):
             self.assertEqual(replies.classify(text), 'done', text)
@@ -1770,6 +1769,18 @@ class ReplyTests(FdbCase):
             self.assertNotEqual(replies.classify(text), 'done', text)
         self.assertEqual(replies.classify('We have marked this request as completed. Please provide a copy of your passport.'), 'wants_id')
         self.assertEqual(replies.classify('We have taken action per your request. Please provide your date of birth.'), 'wants_details')
+
+        # "Marked as completed" closes a ticket. A refusal, a form or a demand anywhere in the reply still wins.
+        for text, kind in {
+            'We have taken action per your request. However, your request is denied.': 'refused',
+            'We have marked your request as completed. We were unable to verify your identity.': 'refused',
+            'We have marked your request as completed. You must complete our web form to finish.': 'use_form',
+            'We have marked this request as completed. If you want your data deleted, please submit via the following form.': 'use_form',
+            'We have taken action on your request. We are now reviewing your data.': 'unclear',
+        }.items():
+            self.assertEqual(replies.classify(text), kind, text)
+        for text in ('We require a phone call to complete this.', 'We need a few days to address your request.', 'We need an additional 45 days to address your request.'):
+            self.assertNotEqual(replies.classify(text), 'wants_details', text)
 
         # A question link is for questions, not a form for making a request.
         for text in ('We have received your request. If you have any questions, please visit our Privacy Center.',
@@ -1792,7 +1803,11 @@ class ReplyTests(FdbCase):
         ):
             self.assertEqual(replies.classify(text), 'wants_details', text)
 
-        # A denial limited to people outside a region does not say nothing is held about you.
+        # A denial limited to people outside a region does not say nothing is held about you. One about you still does.
+        for text in ('We do not hold any personal information about you, and we do not transfer data outside the EU.',
+                     'We do not hold any information about you inside or outside the US.',
+                     'We do not have any records for you and we do not process data outside of the United States.'):
+            self.assertEqual(replies.classify(text), 'no_record', text)
         for text in ('We do not hold any information on individuals outside the US.',
                      'We do not hold any information on individuals outside of the United States.',
                      'We do not maintain consumer data for anyone outside of the United States.'):

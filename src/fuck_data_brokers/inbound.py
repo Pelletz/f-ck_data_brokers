@@ -75,6 +75,9 @@ DAEMONS = ('mailer-daemon', 'postmaster')
 # OneTrust, Forgetmenaut (fmnotify.com), DataGrail and datasubject.com often quote no reference, only the broker's name
 # ("On behalf of X", "A message from X"): such a notice is listed for you to read and changes nothing.
 PLATFORMS = ('trustsuperset.com', 'zendesk.com', 'atlassian.net', 'servicetitan.com', 'onetrust.com', 'fmnotify.com', 'datagrail.io', 'datasubject.com')
+# Hosts where a broker's page or form sits on a service many companies use. The service writes for all of them, so its
+# domain, or the broker's corner of it, is not the broker's own.
+HOSTED = ('saymine.io', 'termly.io', 'trustarc.eu', 'privacypillar.com', 'usepylon.com', 'slack.com', 'salesforce-sites.com', 'google.com')
 SUFFIXES = re.compile(r'\b(?:the|llc|l\.?l\.?c|inc|incorporated|ltd|limited|corp|corporation|co|company|plc|group|gmbh|s\.?a)\b\.?')
 
 
@@ -127,7 +130,7 @@ def own_domains(broker):
                 host = addresses.plain_domain('x@' + (host[4:] if host.startswith('www.') else host))
                 if host:
                     sites.add(host)
-    blocked = SHARED_MAIL | set(PLATFORMS) | set(formcheck.FORM_HOSTS) | registry.SHARED_DOMAINS
+    blocked = SHARED_MAIL | set(PLATFORMS) | set(formcheck.FORM_HOSTS) | set(HOSTED) | registry.SHARED_DOMAINS
     return found | {domain for domain in sites if not any(under(domain, base) for base in blocked)}
 
 
@@ -372,14 +375,15 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
     profile, out, seen = person.need_profile(state), [], set(state.get('read', []))
     mine = {address.lower() for address in person.own_emails(profile)}
     sent = {ref: r for ref, r in state['requests'].items() if r['sent_at'] and r['state'] != 'draft'}
-    domains = {}
+    domains, sites = {}, {}  # open requests by their broker's mail domain, and by the other domains it writes from
     by_message_id = {}
     provider = {address.split('@')[-1] for address in mine}
     for ref, request in sent.items():
         if request['state'] not in CLOSED:
-            for domain in own_domains(state['brokers'][request['broker']]):
+            broker = state['brokers'][request['broker']]
+            for domain in own_domains(broker):
                 if domain not in provider:
-                    domains.setdefault(domain, []).append(ref)
+                    (domains if domain == addresses.email_domain(broker.get('email')) else sites).setdefault(domain, []).append(ref)
         for ident in request.get('sent_ids') or ():
             clean = str(ident or '').strip().strip('<>').strip().lower()
             if clean:
@@ -396,8 +400,9 @@ def inbox(state, password=None, connect=None, missing=None, interactive=False):
         if ref:
             return ref, 'thread', None
         sender_domain = addresses.plain_domain(sender)
-        refs = list(dict.fromkeys(r for base, matching in domains.items() if under(sender_domain, base)
-                                  for r in matching if not arrived or arrived >= sent[r]['sent_at'] - clock.DAY))
+        # The broker that takes its mail at the domain comes before one that only names it as a site.
+        refs = next(filter(None, (list(dict.fromkeys(r for base, matching in known.items() if under(sender_domain, base)
+                                                     for r in matching if not arrived or arrived >= sent[r]['sent_at'] - clock.DAY)) for known in (domains, sites))), [])
         if sender.split('@')[0] in DAEMONS:
             return None, 'bounce', refs[0] if len(refs) == 1 else None
         if len(refs) == 1:
