@@ -123,7 +123,8 @@ REPLY_RULES = [
     ('wants_details', r'\b(?:insufficient|not (?:have )?(?:sufficient|enough)|(?:do|does) not have (?:sufficient|enough)) information\b'
                       r'|\b(?:due to|because of|owing to) (?:a |the )?lack of (?:accurate |sufficient |complete |valid |correct )?(?:postal |address |contact |identifying |personal )?(?:information|details)\b'
                       r'|\b(?:please (?:provide|reply with|send)|and reply with your)\b[^.!?]{0,80}\b(?:date of birth|address|phone|full name)\b'
-                      r'|\bwe(?: will|[\'’]ll)? (?:need|require) (?:your|the|you to provide)\b[^.!?]{0,40}?\b(?:date of birth|address|phone|full name)\b'
+                      r'|\bwe(?: will|[\'’]ll)? (?:need|require) (?:your|the|a|an|you to provide)\b[^.!?]{0,40}?\b(?:date of birth|address|phone|full name)\b'
+                      r'|\bthe (?:(?:one|single|only) )?(?:(?:further|additional|more|other) )?detail (?:that )?we (?:(?:will|still|also|just) )?(?:need|require) (?:is|would be)\b[^.!?]{0,60}\b(?:address|postcode|postal code|date of birth|phone|full name|e-?mail)\b'
                       r'|\b(?:need|have) to (?:gather|collect|obtain) (?:a few |some )?(?:extra|additional|more|further) details\b|\bplease (?:respond|reply) with the (?:following )?(?:information|details)\b'
                       # Issue 199: "please provide the information below that applies to your relationship with [company]".
                       r'|\bplease (?:provide|send|give)(?: us)? the (?:following (?:information|details)|(?:information|details) below)\b'),
@@ -202,7 +203,12 @@ REPLY_RULES = [
     # "Your request has been processed" is done too, but it names no deletion, and a reply that goes on to ask for an ID, a
     # click or more details is not finished: "processed. We require a copy of your ID" closed the request before the demand
     # was read. Read here for the same reason as "honored", so a demand or a reply that nothing is held comes first.
-    ('done', r'\b(?:has|have) (?:now |since |already )?been (?:processed|completed)\b|\b(?:we have|we\'ve) (?:now |since |already )?(?:completed|processed)\b|\bsuccessfully processed\b|\brequest (?:is|has been) complete'),
+    ('done', r'\b(?:has|have) (?:now |since |already )?been (?:processed|completed)\b'
+             r'|\b(?:we have|we\'ve) (?:now |since |already )?(?:completed|processed)\b'
+             r'|\b(?:we have|we\'ve) (?:now |since |already )?(?:marked (?:this |your |the )?(?:(?:privacy|deletion|removal|erasure|data) )?request (?:as )?(?:complete|completed|processed)'
+             r'|taken (?:the |appropriate |necessary |required |requested )?action (?:per|on|regarding|in response to|to (?:address|process|complete|handle)) (?:this |your |the )?(?:(?:privacy|deletion|removal|erasure|data) )?request)(?= *(?:[.!?;]|$))'
+             r'|\b(?:this|your|the) (?:(?:privacy|deletion|removal|erasure|data) )?request (?:has been|was) (?:now |since |already )?marked (?:as )?(?:complete|completed|processed)(?= *(?:[.!?;]|$))'
+             r'|\bsuccessfully processed\b|\brequest (?:is|has been) complete'),
     # Issue 173: "you have reached the incorrect email address ... removal requests should be directed to privacy.compliance@...".
     # Only requests "should be directed to" it: "questions should be directed to support@" closes many receipts and moves nothing.
     # Issue 245: a mailbox kept for legal process answers that removal requests "are not processed through this inbox" and
@@ -460,8 +466,12 @@ OTHER_EMAIL_OPTION = (r'\bif you (?:wish|want|would like|prefer) to (?:provide|g
                       r'(?![^.!?;]{0,200}\b' + STILL_TO_DO + r'\b)')
 # "We cannot confirm that no personal data is stored" and "send your date of birth so we can verify that no data is held"
 # leave the search open. "We hereby confirm that no personal data is stored" still answers it.
+# A denial limited to a region ("on individuals outside the US") says nothing about what is held on someone in it.
+OUTSIDE_REGION = (r'\b(?:do|does) not (?:have|hold|maintain|store|possess|process)\b[^.!?;]{0,160}?'
+                  r'\boutside(?: of)? (?:the )?(?:u\.?s\.?|united states|eu|eea|uk|united kingdom|canada|california|australia)\b[^.!?;]*')
 NO_RECORD_OF_US += (r'|\b(?:cannot|can ?not|can[\'’]?t|could ?n[o\'’]?t|unable to|not able to|so (?:that )?we can|before we can|in order to)\b (?:[\w-]+ ){0,2}?'
-                    r'(?:confirm|verify|guarantee|say|state|determine|establish|ensure) that no (?:personal )?(?:data|information|records?)\b[^.!?;]*')
+                    r'(?:confirm|verify|guarantee|say|state|determine|establish|ensure) that no (?:personal )?(?:data|information|records?)\b[^.!?;]*'
+                    r'|' + OUTSIDE_REGION)
 # "Your personal data is not subject to any processing activities" says nothing is done with the data. "Not subject to" is
 # a refusal when it is about the company or the request ("we are not subject to disclosure obligations", "your request is
 # not subject to further processing"), or when a law or a reason follows, so only this statement about your data is set aside.
@@ -475,8 +485,16 @@ POLICY_POINTER = (r'\bfor (?:any )?(?:additional|more|further) (?:information|de
                   r'(?:(?!\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices)\b)[^.!?;:]){0,200}?)?,? '
                   r'please (?:visit|see|review|read|refer to|consult) our privacy (?:notice|policy|statement)\b'
                   r'(?!(?: ?[:(<]* ?https?://\S+)?,? (?:to|and|or|where|which|for)\b)')
+# "If there are any additional questions, please visit our Privacy Center" points to the page for questions.
+# "Questions about how to submit a request ... visit our Privacy Center" and "visit our Privacy Center to submit a
+# request" still send you there to ask, and count.
+QUESTION_POINTER = (
+    r'\b(?:if|for|should) (?:you have |there are |you (?:still )?have )?(?:any )?(?:additional |further |more )?(?:questions|queries|concerns)\b'
+    r'(?:(?!\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)[^.!?;:]){0,120}?'
+    r',? (?:please |kindly )?(?:visit|see|review|read|refer to|consult) (?:our|the) privacy (?:cent(?:er|re)|policy|notice|statement|choices|portal)\b'
+    r'(?![^.!?;]{0,120}?\b(?:submit\w*|opt(?:ing)?[- ]?out|exercis\w*|requests?|requesting|delet\w*|eras\w*|remov\w*|choices|complet\w*|form\b|fill\b)\b)')
 SET_ASIDE = {'done': NOT_SAID + '|' + NOT_YET + '|' + NOTHING_FOUND + '|' + PROMISED + '|' + ONLY_IF_HELD + '|' + WILL_TELL, 'wants_details': IF_WE_NEED, 'refused': NOT_YET + '|' + STILL_OPEN,
-             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION}
+             'no_record': NO_RECORD_OF_US, 'use_form': NEXT_TIME + '|' + POLICY_POINTER + '|' + QUESTION_POINTER, 'click_link': UNSUBSCRIBE_OPTION + '|' + OTHER_EMAIL_OPTION}
 SET_ASIDE['suppressed'] = SET_ASIDE['done'] + r'|\bwhether\b[^.!?;]*'
 # What rules a reading out wherever it is said in the reply. Both close a request, and a wrong close costs far more than a
 # reply left for you to read, so either one gives way to a denial or a hedge anywhere in it.
