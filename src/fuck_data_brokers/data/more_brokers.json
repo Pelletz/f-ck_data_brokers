@@ -1273,11 +1273,12 @@
    "only": [
     "thailand"
    ],
+   "business": true,
    "checked": "2026-12-23"
   },
   {
    "name": "SS Base (Albaly Group Co., Ltd.)",
-   "email": "support@albaly.jp",
+   "email": "corporate_sales@albaly.jp",
    "website": "https://ss-base.albaly.jp",
    "rights_url": "https://ss-base.albaly.jp/data-deletion-request",
    "evidence": "https://ss-base.albaly.jp/pricing",

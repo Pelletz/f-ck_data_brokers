@@ -6252,6 +6252,7 @@
    "website": "https://www.foryouweb.it"
   },
   "more-frescodata": {
+   "business": true,
    "email": "legal@frescodata.com",
    "name": "FrescoData LLC",
    "only": [
@@ -7569,7 +7570,7 @@
   },
   "more-ss-base-albaly-group": {
    "business": true,
-   "email": "support@albaly.jp",
+   "email": "corporate_sales@albaly.jp",
    "name": "SS Base (Albaly Group Co., Ltd.)",
    "only": [
     "thailand"

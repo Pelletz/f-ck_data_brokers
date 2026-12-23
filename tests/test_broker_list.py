@@ -269,12 +269,12 @@ class BrokerListTests(FdbCase):
         registry.MORE_LIST = self.more
         bundled = json.loads(registry.BUNDLED_LIST.read_text(encoding='utf-8'))['brokers']
         found = registry.read_more()
-        for key, domain, mailbox in (('more-dataleadsupply', 'dataleadsupply.com', 'support'), ('more-frescodata', 'frescodata.com', 'legal')):
+        for key, domain, mailbox, business in (('more-dataleadsupply', 'dataleadsupply.com', 'support', False), ('more-frescodata', 'frescodata.com', 'legal', True)):
             self.assertEqual(found[key], bundled[key], key)
-            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)), (domain, mailbox, ['thailand'], False), key)
+            self.assertEqual((found[key]['email'].partition('@')[2], found[key]['email'].partition('@')[0], found[key]['only'], found[key].get('business', False)), (domain, mailbox, ['thailand'], business), key)
         ssbase = found['more-ss-base-albaly-group']
         self.assertEqual(ssbase, bundled['more-ss-base-albaly-group'])
-        self.assertEqual((ssbase['email'].partition('@')[2], ssbase['email'].partition('@')[0], ssbase['only'], ssbase.get('business')), ('albaly.jp', 'support', ['thailand'], True))
+        self.assertEqual((ssbase['email'].partition('@')[2], ssbase['email'].partition('@')[0], ssbase['only'], ssbase.get('business')), ('albaly.jp', 'corporate_sales', ['thailand'], True), 'the contact its deletion page and privacy policy give')
         self.assertEqual(found['more-techsalerator']['only'], ['bhutan', 'nepal', 'thailand'])
         self.assertEqual(found['more-latest-mailing-database']['only'], ['bhutan', 'thailand'])
         for key in ('more-dataleadsupply', 'more-frescodata', 'more-ss-base-albaly-group', 'more-techsalerator', 'more-latest-mailing-database'):

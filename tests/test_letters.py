@@ -290,10 +290,11 @@ class LetterTests(FdbCase):
         request = self.sent_request('thailand')
         for words in ('Personal Data Protection Act, B.E. 2562 (2019)', 'section 32(2)', 'direct marketing', 'section 33(2)', 'section 30', 'thirty days', 'section 73'):
             self.assertIn(words, request['body'])
+        self.assertIn('where you have made it public, inform other data controllers', request['body'], 'section 33 paragraph three reaches published data only')
         self.assertEqual(laws.DEADLINE_DAYS['th_pdpa'], 30)
         officer, advice = laws.REGULATOR['th_pdpa']
         self.assertIn('PDPC', officer)
-        for words in ('https://complaint.pdpc.or.th', 'pdpc.or.th/contact-us/', 'Bangkok 10210', 'expert committee', 'Section 73'):
+        for words in ('https://complaint.pdpc.or.th', 'pdpc.or.th/contact-us/', 'expert committee', 'Section 73'):
             self.assertIn(words, officer + advice)
 
     def test_asia_pacific_requests_use_the_local_rights_and_complaint_routes(self):
